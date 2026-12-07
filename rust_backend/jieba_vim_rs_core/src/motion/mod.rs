@@ -40,5 +40,5 @@ mod xmap_w;
 
 pub use api::WordMotion;
 pub use api::ffi::{
-    CwordOutput, ImapOutput, NmapOutput, OmapOutput, XmapOutput,
+    CwordOutput, ImapOutput, NmapOutput, OmapOutput, TokenOutput, XmapOutput,
 };

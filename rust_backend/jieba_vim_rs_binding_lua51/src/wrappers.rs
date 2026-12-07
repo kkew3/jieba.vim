@@ -19,7 +19,8 @@ use std::sync::OnceLock;
 use jieba_rs::Jieba;
 use jieba_vim_rs_core::BufferLike;
 use jieba_vim_rs_core::motion::{
-    CwordOutput, ImapOutput, NmapOutput, OmapOutput, WordMotion, XmapOutput,
+    CwordOutput, ImapOutput, NmapOutput, OmapOutput, TokenOutput, WordMotion,
+    XmapOutput,
 };
 use jieba_vim_rs_core::token::{JiebaPlaceholder, Tokenizer};
 use mlua::{IntoLua, Lua, ObjectLike, Table, UserData, UserDataMethods, Value};
@@ -150,6 +151,20 @@ impl IntoLua for CwordOutputWrapper {
         table.set("last_char", self.0.last_char)?;
         table.set("last_char1", self.0.last_char1)?;
         table.set("prevent_change", to_utf8(self.0.prevent_change))?;
+        Ok(Value::Table(table))
+    }
+}
+
+pub struct TokenOutputWrapper(TokenOutput);
+
+impl IntoLua for TokenOutputWrapper {
+    fn into_lua(self, lua: &Lua) -> mlua::Result<Value> {
+        let table = lua.create_table_with_capacity(0, 5)?;
+        table.set("first_char", self.0.first_char)?;
+        table.set("last_char", self.0.last_char)?;
+        table.set("last_char1", self.0.last_char1)?;
+        table.set("ty", self.0.ty)?;
+        table.set("cword", self.0.cword)?;
         Ok(Value::Table(table))
     }
 }
@@ -391,6 +406,23 @@ impl WordMotionWrapper {
             this.wm.ctoken(&buffer, cursor_arr, word)?,
         ))
     }
+
+    fn cut_hmm(
+        _lua: &Lua,
+        this: &Self,
+        (buffer, lnum, word): (Table, usize, bool),
+    ) -> mlua::Result<Vec<TokenOutputWrapper>> {
+        if lnum == 0 {
+            return Err(mlua::Error::runtime("lnum must be at least 1"));
+        }
+        let buffer = TableBufferWrapper(buffer);
+        Ok(this
+            .wm
+            .cut_hmm(&buffer, lnum, word)?
+            .into_iter()
+            .map(TokenOutputWrapper)
+            .collect())
+    }
 }
 
 impl UserData for WordMotionWrapper {
@@ -403,6 +435,7 @@ impl UserData for WordMotionWrapper {
         methods.add_method_mut("preview_nmap", Self::preview_nmap);
         methods.add_method_mut("cword", Self::cword);
         methods.add_method_mut("ctoken", Self::ctoken);
+        methods.add_method("cut_hmm", Self::cut_hmm);
     }
 }
 
@@ -637,6 +670,23 @@ impl LazyWordMotionWrapper {
             this.wm.ctoken(&buffer, cursor_arr, word)?,
         ))
     }
+
+    fn cut_hmm(
+        _lua: &Lua,
+        this: &Self,
+        (buffer, lnum, word): (Table, usize, bool),
+    ) -> mlua::Result<Vec<TokenOutputWrapper>> {
+        if lnum == 0 {
+            return Err(mlua::Error::runtime("lnum must be at least 1"));
+        }
+        let buffer = TableBufferWrapper(buffer);
+        Ok(this
+            .wm
+            .cut_hmm(&buffer, lnum, word)?
+            .into_iter()
+            .map(TokenOutputWrapper)
+            .collect())
+    }
 }
 
 impl UserData for LazyWordMotionWrapper {
@@ -649,5 +699,6 @@ impl UserData for LazyWordMotionWrapper {
         methods.add_method_mut("preview_nmap", Self::preview_nmap);
         methods.add_method_mut("cword", Self::cword);
         methods.add_method_mut("ctoken", Self::ctoken);
+        methods.add_method("cut_hmm", Self::cut_hmm);
     }
 }

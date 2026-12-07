@@ -1,0 +1,54 @@
+// Copyright 2026 Kaiwen Wu. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License"); you may not
+// use this file except in compliance with the License. You may obtain a copy
+// of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+// WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+// License for the specific language governing permissions and limitations
+// under the License.
+
+// This file contains tests for the internal cut_hmm() API.
+//
+// Best viewed in Vim.
+
+#V 5
+#X i
+
+#S0 iskeyword=@,48-57,_
+
+// Chinese, punctuation, space and ASCII (word vs WORD)
+
+B0 |你好，世界·hello␊
+K x
+B1 |你好，世界·hello␊1-4-7:word:1;7-7-10:word:0;10-13-16:word:1;16-16-17:space:0;17-21-22:word:1␊
+
+B0 |你好，世界·hello␊
+K X
+B1 |你好，世界·hello␊1-7-10:word:1;10-13-16:word:1;16-16-17:space:0;17-21-22:word:1␊
+
+// Boolean word argument
+
+B0 |你好，世界·hello␊
+K y
+B1 |你好，世界·hello␊1-4-7:word:1;7-7-10:word:0;10-13-16:word:1;16-16-17:space:0;17-21-22:word:1␊
+
+B0 |你好，世界·hello␊
+K Y
+B1 |你好，世界·hello␊1-7-10:word:1;10-13-16:word:1;16-16-17:space:0;17-21-22:word:1␊
+
+// Single-line buffer input
+
+B0 |你好，世界·hello␊
+K z
+B1 |你好，世界·hello␊1-4-7:word:1;7-7-10:word:0;10-13-16:word:1;16-16-17:space:0;17-21-22:word:1␊
+
+// Empty line
+
+B0 |␊
+K x
+B1 |␊␊
