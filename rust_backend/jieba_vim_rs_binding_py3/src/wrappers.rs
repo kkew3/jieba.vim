@@ -213,6 +213,8 @@ impl<'py> IntoPyObject<'py> for TokenOutputWrapper {
         py: Python<'py>,
     ) -> Result<Self::Output, Self::Error> {
         let dict = PyDict::new(py);
+        // A line can yield many tokens. Reuse the interned field names instead
+        // of creating five Python key strings for every token.
         dict.set_item(pyo3::intern!(py, "first_char"), self.0.first_char)?;
         dict.set_item(pyo3::intern!(py, "last_char"), self.0.last_char)?;
         dict.set_item(pyo3::intern!(py, "last_char1"), self.0.last_char1)?;

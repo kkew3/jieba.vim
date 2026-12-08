@@ -1,4 +1,4 @@
-" Copyright 2026 Kaiwen Wu. All Rights Reserved.
+" Copyright 2026 BaksiLi. All Rights Reserved.
 "
 " Licensed under the Apache License, Version 2.0 (the "License"); you may not
 " use this file except in compliance with the License. You may obtain a copy
@@ -55,7 +55,10 @@ function! s:dump_cut_hmm_line(word) abort
     let l:line = getline(".")
     if has("nvim")
         let l:tokens = luaeval(
-            \ "jieba_vim:cut_hmm({ getline = function() return _A[1] end }, 1, _A[2])",
+            \ "jieba_vim:cut_hmm({"
+            \ . "getline = function(lnum) return _A[1] end, "
+            \ . "lines = function() return 1 end"
+            \ . "}, 1, _A[2])",
             \ [l:line, a:word])
     else
         let l:tokens = py3eval(

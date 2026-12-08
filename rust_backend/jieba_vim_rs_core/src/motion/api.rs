@@ -64,10 +64,15 @@ pub mod ffi {
 
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     pub struct TokenOutput {
+        /// The 1-based UTF-8 byte offset of the first byte of the token.
         pub first_char: usize,
+        /// The 1-based UTF-8 byte offset of the last character's first byte.
         pub last_char: usize,
+        /// The 1-based UTF-8 byte offset just past the token.
         pub last_char1: usize,
+        /// Either `"word"` or `"space"`.
         pub ty: &'static str,
+        /// Whether the token satisfies the current `iskeyword` predicate.
         pub cword: bool,
     }
 }
@@ -432,6 +437,9 @@ impl<C: JiebaPlaceholder> WordMotion<C> {
         Ok(output)
     }
 
+    /// Tokenize the 1-based line `lnum` using the current `iskeyword`
+    /// predicate. If `word` is `true`, use `w` semantics; otherwise, use `W`
+    /// semantics.
     pub fn cut_hmm<B: BufferLike + ?Sized>(
         &self,
         buffer: &B,
@@ -450,68 +458,14 @@ impl<C: JiebaPlaceholder> WordMotion<C> {
 
 #[cfg(test)]
 mod tests {
-    use crate::token::Tokenizer;
-    use crate::token::jieba::KeywordCutter;
+    use crate::token::{Tokenizer, jieba::KeywordCutter};
 
     use super::WordMotion;
-    use super::ffi::TokenOutput;
-
-    fn slice_token<'a>(line: &'a str, token: &TokenOutput) -> &'a str {
-        &line[token.first_char - 1..token.last_char1 - 1]
-    }
 
     #[test]
-    fn test_cut_hmm_word_and_bigword() {
-        let tokenizer = Tokenizer::new(
-            KeywordCutter::new(["你好".to_string(), "世界".to_string()]),
-            "@,48-57,_",
-        );
-        let wm = WordMotion::new(tokenizer);
-        let line = "你好，世界 hello,  world";
-        let buffer = vec![line.to_string()];
-
-        let tokens = wm.cut_hmm(&buffer, 1, true).unwrap();
-        let summary: Vec<(&str, &str, bool)> = tokens
-            .iter()
-            .map(|t| (slice_token(line, t), t.ty, t.cword))
-            .collect();
-        assert_eq!(
-            summary,
-            vec![
-                ("你好", "word", true),
-                ("，", "word", false),
-                ("世界", "word", true),
-                (" ", "space", false),
-                ("hello", "word", true),
-                (",", "word", false),
-                ("  ", "space", false),
-                ("world", "word", true),
-            ]
-        );
-        assert_eq!(tokens[0].first_char, 1);
-        assert_eq!(tokens[0].last_char, 4);
-        assert_eq!(tokens[0].last_char1, 7);
-
-        let bigwords = wm.cut_hmm(&buffer, 1, false).unwrap();
-        let summary: Vec<(&str, &str, bool)> = bigwords
-            .iter()
-            .map(|t| (slice_token(line, t), t.ty, t.cword))
-            .collect();
-        assert_eq!(
-            summary,
-            vec![
-                ("你好，", "word", true),
-                ("世界", "word", true),
-                (" ", "space", false),
-                ("hello,", "word", true),
-                ("  ", "space", false),
-                ("world", "word", true),
-            ]
-        );
-    }
-
-    #[test]
-    fn test_cut_hmm_empty_and_multiline() {
+    fn test_cut_hmm_buffer_line_selection() {
+        // Tokenization is tested in `tokenize.rs`. Here we only test the
+        // buffer adapter: line selection, empty lines, and error propagation.
         let tokenizer = Tokenizer::new(
             KeywordCutter::new(["测试".to_string(), "分词".to_string()]),
             "@,48-57,_",
@@ -522,33 +476,18 @@ mod tests {
         assert!(wm.cut_hmm(&buffer, 1, true).unwrap().is_empty());
 
         let tokens = wm.cut_hmm(&buffer, 2, true).unwrap();
-        let slices: Vec<&str> =
-            tokens.iter().map(|t| slice_token(&buffer[1], t)).collect();
-        assert_eq!(slices, vec!["测试", "分词"]);
+        let [first, second] = tokens.as_slice() else {
+            unreachable!("the second line contains exactly two tokens");
+        };
+        assert_eq!(
+            &buffer[1][first.first_char - 1..first.last_char1 - 1],
+            "测试"
+        );
+        assert_eq!(
+            &buffer[1][second.first_char - 1..second.last_char1 - 1],
+            "分词"
+        );
+
         assert!(wm.cut_hmm(&buffer, 3, true).is_err());
-    }
-
-    #[test]
-    fn test_cut_hmm_respects_isk() {
-        let tokenizer = Tokenizer::new(KeywordCutter::new([]), "a-z");
-        let mut wm = WordMotion::new(tokenizer);
-        let buffer = vec!["foo-bar".to_string()];
-
-        let tokens = wm.cut_hmm(&buffer, 1, true).unwrap();
-        let slices: Vec<(&str, bool)> = tokens
-            .iter()
-            .map(|t| (slice_token(&buffer[0], t), t.cword))
-            .collect();
-        assert_eq!(slices, vec![("foo", true), ("-", false), ("bar", true)]);
-
-        wm.get_tokenizer_mut()
-            .try_set_word_predicate("a-z,-")
-            .unwrap();
-        let tokens = wm.cut_hmm(&buffer, 1, true).unwrap();
-        let slices: Vec<(&str, bool)> = tokens
-            .iter()
-            .map(|t| (slice_token(&buffer[0], t), t.cword))
-            .collect();
-        assert_eq!(slices, vec![("foo-bar", true)]);
     }
 }
