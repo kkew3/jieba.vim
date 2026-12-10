@@ -890,6 +890,7 @@ impl Token {
                 CharGroupType::Space => TokenType::Space,
                 _ => TokenType::Word,
             },
+            #[allow(clippy::match_like_matches_macro)] // using `match` expr appears more readable
             cword: match (into_word, g.ty) {
                 (_, CharGroupType::Space) => false,
                 (true, CharGroupType::NonWord(_)) => false,
