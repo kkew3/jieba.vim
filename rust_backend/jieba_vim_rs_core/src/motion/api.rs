@@ -62,17 +62,15 @@ pub mod ffi {
         pub prevent_change: &'static [u8],
     }
 
+    /// See comments of [`Token`](crate::token::Token) and
+    /// [`TokenLike`](crate::token::TokenLike) for the meaning of fields.
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     pub struct TokenOutput {
-        /// The 1-based UTF-8 byte offset of the first byte of the token.
         pub first_char: usize,
-        /// The 1-based UTF-8 byte offset of the last character's first byte.
         pub last_char: usize,
-        /// The 1-based UTF-8 byte offset just past the token.
         pub last_char1: usize,
         /// Either `"word"` or `"space"`.
         pub ty: &'static str,
-        /// Whether the token satisfies the current `iskeyword` predicate.
         pub cword: bool,
     }
 }
