@@ -163,7 +163,7 @@ impl IntoLua for TokenOutputWrapper {
         table.set("first_char", self.0.first_char)?;
         table.set("last_char", self.0.last_char)?;
         table.set("last_char1", self.0.last_char1)?;
-        table.set("ty", self.0.ty)?;
+        table.set("ty", to_utf8(self.0.ty))?;
         table.set("cword", self.0.cword)?;
         Ok(Value::Table(table))
     }

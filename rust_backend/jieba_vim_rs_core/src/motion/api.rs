@@ -70,7 +70,7 @@ pub mod ffi {
         pub last_char: usize,
         pub last_char1: usize,
         /// Either `"word"` or `"space"`.
-        pub ty: &'static str,
+        pub ty: &'static [u8],
         pub cword: bool,
     }
 }
@@ -82,8 +82,8 @@ impl From<Token> for ffi::TokenOutput {
             last_char: token.last_char(),
             last_char1: token.last_char1(),
             ty: match token.ty {
-                TokenType::Word => "word",
-                TokenType::Space => "space",
+                TokenType::Word => b"word",
+                TokenType::Space => b"space",
             },
             cword: token.cword,
         }
