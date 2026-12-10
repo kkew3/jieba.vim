@@ -100,6 +100,12 @@ def ctoken(buffer, cursor, word):
     return word_motion.ctoken(buffer, cursor, word)
 
 
+def cut_hmm(buffer, lnum, word):
+    lnum = int(lnum)
+    word = bool(int(word))
+    return word_motion.cut_hmm(buffer, lnum, word)
+
+
 def update_isk(isk):
     isk = as_bytes(isk)
     word_motion.set_isk(isk)

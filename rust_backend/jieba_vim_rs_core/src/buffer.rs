@@ -23,10 +23,19 @@ pub trait BufferLike {
     fn lines(&self) -> Result<usize, Self::Error>;
 }
 
+#[cold]
+#[inline(never)]
+fn lnum0_err() -> Result<String, ()> {
+    Err(())
+}
+
 impl BufferLike for Vec<String> {
     type Error = ();
 
     fn getline(&self, lnum: usize) -> Result<String, Self::Error> {
+        if lnum == 0 {
+            return lnum0_err();
+        }
         self.get(lnum - 1).map(|s| s.to_string()).ok_or(())
     }
 

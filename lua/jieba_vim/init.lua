@@ -84,6 +84,13 @@ function M.ctoken(self, buffer, cursor, word)
     return self.word_motion:ctoken(buffer, cursor, word)
 end
 
+function M.cut_hmm(self, buffer, lnum, word)
+    if type(word) == "number" then
+        word = (word > 0)
+    end
+    return self.word_motion:cut_hmm(buffer, lnum, word)
+end
+
 function M.update_isk(self, isk)
     self.word_motion:set_isk(isk)
 end

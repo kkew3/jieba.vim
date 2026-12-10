@@ -15,7 +15,7 @@
 //! The main interface of module [`jieba_vim_rs_core::motion`](crate::motion).
 
 use crate::BufferLike;
-use crate::token::{JiebaPlaceholder, TokenLike, Tokenizer};
+use crate::token::{JiebaPlaceholder, Token, TokenLike, TokenType, Tokenizer};
 
 use super::core::buffer::ParsedBuffer;
 use super::core::cword;
@@ -60,6 +60,33 @@ pub mod ffi {
         pub last_char: usize,
         pub last_char1: usize,
         pub prevent_change: &'static [u8],
+    }
+
+    /// See comments of [`Token`](crate::token::Token) and
+    /// [`TokenLike`](crate::token::TokenLike) for the meaning of fields.
+    #[derive(Debug, PartialEq, Eq, Clone, Copy)]
+    pub struct TokenOutput {
+        pub first_char: usize,
+        pub last_char: usize,
+        pub last_char1: usize,
+        /// Either `"word"` or `"space"`.
+        pub ty: &'static [u8],
+        pub cword: bool,
+    }
+}
+
+impl From<Token> for ffi::TokenOutput {
+    fn from(token: Token) -> Self {
+        Self {
+            first_char: token.first_char(),
+            last_char: token.last_char(),
+            last_char1: token.last_char1(),
+            ty: match token.ty {
+                TokenType::Word => b"word",
+                TokenType::Space => b"space",
+            },
+            cword: token.cword,
+        }
     }
 }
 
@@ -406,5 +433,60 @@ impl<C: JiebaPlaceholder> WordMotion<C> {
             },
         };
         Ok(output)
+    }
+
+    /// A low-level (unstable) API that returns the raw
+    /// [`parse_str1`](crate::token::Tokenizer::parse_str1) results on the
+    /// underlying buffer line.
+    pub fn cut_hmm<B: BufferLike + ?Sized>(
+        &self,
+        buffer: &B,
+        lnum: usize,
+        word: bool,
+    ) -> Result<Vec<ffi::TokenOutput>, B::Error> {
+        let line = buffer.getline(lnum)?;
+        Ok(self
+            .tokenizer
+            .parse_str1(&line, word)
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::token::Tokenizer;
+    use crate::token::jieba::KeywordCutter;
+
+    use super::WordMotion;
+
+    #[test]
+    fn test_cut_hmm_buffer_line_selection() {
+        // Tokenization is tested in `tokenize.rs`. Here we only test the
+        // buffer adapter: line selection, empty lines, and error propagation.
+        let tokenizer = Tokenizer::new(
+            KeywordCutter::new(["测试".to_string(), "分词".to_string()]),
+            "@,48-57,_",
+        );
+        let wm = WordMotion::new(tokenizer);
+        let buffer = vec!["".to_string(), "测试分词".to_string()];
+
+        assert!(wm.cut_hmm(&buffer, 1, true).unwrap().is_empty());
+
+        let tokens = wm.cut_hmm(&buffer, 2, true).unwrap();
+        let [first, second] = tokens.as_slice() else {
+            unreachable!("the second line contains exactly two tokens");
+        };
+        assert_eq!(
+            &buffer[1][first.first_char - 1..first.last_char1 - 1],
+            "测试"
+        );
+        assert_eq!(
+            &buffer[1][second.first_char - 1..second.last_char1 - 1],
+            "分词"
+        );
+
+        assert!(wm.cut_hmm(&buffer, 3, true).is_err());
     }
 }

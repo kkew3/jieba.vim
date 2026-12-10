@@ -1,0 +1,74 @@
+" Copyright 2026 BaksiLi. All Rights Reserved.
+"
+" Licensed under the Apache License, Version 2.0 (the "License"); you may not
+" use this file except in compliance with the License. You may obtain a copy
+" of the License at
+"
+"     http://www.apache.org/licenses/LICENSE-2.0
+"
+" Unless required by applicable law or agreed to in writing, software
+" distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+" WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+" License for the specific language governing permissions and limitations
+" under the License.
+
+execute "source " . expand("<sfile>:p:h:h") . "/vimrc"
+
+function! s:format_tokens(tokens) abort
+    let l:parts = []
+    for l:t in a:tokens
+        call add(l:parts, printf("%d-%d-%d:%s:%d",
+            \ l:t["first_char"], l:t["last_char"], l:t["last_char1"],
+            \ l:t["ty"], l:t["cword"] ? 1 : 0))
+    endfor
+    return join(l:parts, ";")
+endfunction
+
+function! s:dump_cut_hmm(word, as_bool) abort
+    call jieba_vim#loader#ensure_loaded()
+    let l:lnum = line(".")
+    if has("nvim")
+        if a:as_bool
+            let l:tokens = luaeval(
+                \ "jieba_vim:cut_hmm(jieba_vim.buffer, _A[1], _A[2] == 1)",
+                \ [l:lnum, a:word])
+        else
+            let l:tokens = luaeval(
+                \ "jieba_vim:cut_hmm(jieba_vim.buffer, _A[1], _A[2])",
+                \ [l:lnum, a:word])
+        endif
+    else
+        let l:args = [l:lnum, a:word]
+        if a:as_bool
+            let l:tokens = py3eval(
+                \ "jieba_vim.navigation.cut_hmm(vim.current.buffer, int(vim.eval('l:args[0]')), bool(int(vim.eval('l:args[1]'))))")
+        else
+            let l:tokens = py3eval(
+                \ "jieba_vim.navigation.cut_hmm(vim.current.buffer, *vim.eval('l:args'))")
+        endif
+    endif
+    call append(line("$"), s:format_tokens(l:tokens))
+endfunction
+
+function! s:dump_cut_hmm_line(word) abort
+    call jieba_vim#loader#ensure_loaded()
+    let l:line = getline(".")
+    if has("nvim")
+        let l:tokens = luaeval(
+            \ "jieba_vim:cut_hmm({"
+            \ . "getline = function(lnum) return _A[1] end, "
+            \ . "lines = function() return 1 end"
+            \ . "}, 1, _A[2])",
+            \ [l:line, a:word])
+    else
+        let l:tokens = py3eval(
+            \ "jieba_vim.navigation.cut_hmm([vim.eval('l:line')], 1, vim.eval('a:word'))")
+    endif
+    call append(line("$"), s:format_tokens(l:tokens))
+endfunction
+
+nnoremap x :call <SID>dump_cut_hmm(1, 0)<CR>
+nnoremap X :call <SID>dump_cut_hmm(0, 0)<CR>
+nnoremap y :call <SID>dump_cut_hmm(1, 1)<CR>
+nnoremap Y :call <SID>dump_cut_hmm(0, 1)<CR>
+nnoremap z :call <SID>dump_cut_hmm_line(1)<CR>

@@ -19,7 +19,8 @@ use std::sync::OnceLock;
 use jieba_rs::Jieba;
 use jieba_vim_rs_core::BufferLike;
 use jieba_vim_rs_core::motion::{
-    CwordOutput, ImapOutput, NmapOutput, OmapOutput, WordMotion, XmapOutput,
+    CwordOutput, ImapOutput, NmapOutput, OmapOutput, TokenOutput, WordMotion,
+    XmapOutput,
 };
 use jieba_vim_rs_core::token::{JiebaPlaceholder, Tokenizer};
 use pyo3::exceptions::{PyIOError, PyValueError};
@@ -36,10 +37,19 @@ impl<'b, 'py, T> From<&'b Bound<'py, T>> for BoundWrapper<'b, 'py, T> {
     }
 }
 
+#[cold]
+#[inline(never)]
+fn lnum0_err() -> PyResult<String> {
+    Err(PyValueError::new_err("lnum must be at least 1"))
+}
+
 impl<'b, 'py> BufferLike for BoundWrapper<'b, 'py, PyAny> {
     type Error = PyErr;
 
     fn getline(&self, lnum: usize) -> Result<String, Self::Error> {
+        if lnum == 0 {
+            return lnum0_err();
+        }
         self.0.get_item(lnum - 1)?.extract::<String>()
     }
 
@@ -196,6 +206,29 @@ impl<'py> IntoPyObject<'py> for CwordOutputWrapper {
         dict.set_item("last_char", self.0.last_char)?;
         dict.set_item("last_char1", self.0.last_char1)?;
         dict.set_item("prevent_change", self.0.prevent_change)?;
+        Ok(dict)
+    }
+}
+
+pub struct TokenOutputWrapper(TokenOutput);
+
+impl<'py> IntoPyObject<'py> for TokenOutputWrapper {
+    type Target = PyDict;
+    type Output = Bound<'py, Self::Target>;
+    type Error = PyErr;
+
+    fn into_pyobject(
+        self,
+        py: Python<'py>,
+    ) -> Result<Self::Output, Self::Error> {
+        let dict = PyDict::new(py);
+        // A line can yield many tokens. Reuse the interned field names instead
+        // of creating five Python key strings for every token.
+        dict.set_item(pyo3::intern!(py, "first_char"), self.0.first_char)?;
+        dict.set_item(pyo3::intern!(py, "last_char"), self.0.last_char)?;
+        dict.set_item(pyo3::intern!(py, "last_char1"), self.0.last_char1)?;
+        dict.set_item(pyo3::intern!(py, "ty"), self.0.ty)?;
+        dict.set_item(pyo3::intern!(py, "cword"), self.0.cword)?;
         Ok(dict)
     }
 }
@@ -414,6 +447,20 @@ impl WordMotionWrapper {
             word,
         )?))
     }
+
+    pub fn cut_hmm(
+        &self,
+        buffer: &Bound<'_, PyAny>,
+        lnum: usize,
+        word: bool,
+    ) -> PyResult<Vec<TokenOutputWrapper>> {
+        Ok(self
+            .wm
+            .cut_hmm(&BoundWrapper(buffer), lnum, word)?
+            .into_iter()
+            .map(TokenOutputWrapper)
+            .collect())
+    }
 }
 
 #[pyclass]
@@ -624,5 +671,19 @@ impl LazyWordMotionWrapper {
             cursor_arr,
             word,
         )?))
+    }
+
+    pub fn cut_hmm(
+        &self,
+        buffer: &Bound<'_, PyAny>,
+        lnum: usize,
+        word: bool,
+    ) -> PyResult<Vec<TokenOutputWrapper>> {
+        Ok(self
+            .wm
+            .cut_hmm(&BoundWrapper(buffer), lnum, word)?
+            .into_iter()
+            .map(TokenOutputWrapper)
+            .collect())
     }
 }
