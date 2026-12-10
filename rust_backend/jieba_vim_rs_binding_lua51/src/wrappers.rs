@@ -29,10 +29,19 @@ use crate::preview;
 
 struct TableBufferWrapper(Table);
 
+#[cold]
+#[inline(never)]
+fn lnum0_err() -> mlua::Result<String> {
+    Err(mlua::Error::runtime("lnum must be at least 1"))
+}
+
 impl BufferLike for TableBufferWrapper {
     type Error = mlua::Error;
 
     fn getline(&self, lnum: usize) -> Result<String, Self::Error> {
+        if lnum == 0 {
+            return lnum0_err();
+        }
         self.0.call_function("getline", lnum)
     }
 
@@ -412,9 +421,6 @@ impl WordMotionWrapper {
         this: &Self,
         (buffer, lnum, word): (Table, usize, bool),
     ) -> mlua::Result<Vec<TokenOutputWrapper>> {
-        if lnum == 0 {
-            return Err(mlua::Error::runtime("lnum must be at least 1"));
-        }
         let buffer = TableBufferWrapper(buffer);
         Ok(this
             .wm
@@ -676,9 +682,6 @@ impl LazyWordMotionWrapper {
         this: &Self,
         (buffer, lnum, word): (Table, usize, bool),
     ) -> mlua::Result<Vec<TokenOutputWrapper>> {
-        if lnum == 0 {
-            return Err(mlua::Error::runtime("lnum must be at least 1"));
-        }
         let buffer = TableBufferWrapper(buffer);
         Ok(this
             .wm

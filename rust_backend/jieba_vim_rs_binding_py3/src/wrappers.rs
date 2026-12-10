@@ -37,10 +37,19 @@ impl<'b, 'py, T> From<&'b Bound<'py, T>> for BoundWrapper<'b, 'py, T> {
     }
 }
 
+#[cold]
+#[inline(never)]
+fn lnum0_err() -> PyResult<String> {
+    Err(PyValueError::new_err("lnum must be at least 1"))
+}
+
 impl<'b, 'py> BufferLike for BoundWrapper<'b, 'py, PyAny> {
     type Error = PyErr;
 
     fn getline(&self, lnum: usize) -> Result<String, Self::Error> {
+        if lnum == 0 {
+            return lnum0_err();
+        }
         self.0.get_item(lnum - 1)?.extract::<String>()
     }
 
@@ -445,9 +454,6 @@ impl WordMotionWrapper {
         lnum: usize,
         word: bool,
     ) -> PyResult<Vec<TokenOutputWrapper>> {
-        if lnum == 0 {
-            return Err(PyValueError::new_err("lnum must be at least 1"));
-        }
         Ok(self
             .wm
             .cut_hmm(&BoundWrapper(buffer), lnum, word)?
@@ -673,9 +679,6 @@ impl LazyWordMotionWrapper {
         lnum: usize,
         word: bool,
     ) -> PyResult<Vec<TokenOutputWrapper>> {
-        if lnum == 0 {
-            return Err(PyValueError::new_err("lnum must be at least 1"));
-        }
         Ok(self
             .wm
             .cut_hmm(&BoundWrapper(buffer), lnum, word)?
