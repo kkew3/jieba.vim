@@ -435,9 +435,9 @@ impl<C: JiebaPlaceholder> WordMotion<C> {
         Ok(output)
     }
 
-    /// Tokenize the 1-based line `lnum` using the current `iskeyword`
-    /// predicate. If `word` is `true`, use `w` semantics; otherwise, use `W`
-    /// semantics.
+    /// A low-level (unstable) API that returns the raw
+    /// [`parse_str1`](crate::token::Tokenizer::parse_str1) results on the
+    /// underlying buffer line.
     pub fn cut_hmm<B: BufferLike + ?Sized>(
         &self,
         buffer: &B,
