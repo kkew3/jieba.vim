@@ -1261,7 +1261,6 @@ mod tests {
 
     mod test_parse_hanzi_and_en_whitespace {
         use super::*;
-        use crate::token::TokenLike;
 
         const SENT: &str = "你好，世界 hello,  world";
 
@@ -1309,6 +1308,8 @@ mod tests {
 
         #[test]
         fn test_parse_str1_utf8_byte_offsets() {
+            use crate::token::TokenLike;
+
             let tokens = tokenizer().parse_str1(SENT, true);
             let [hello, _, world, ..] = tokens.as_slice() else {
                 unreachable!(

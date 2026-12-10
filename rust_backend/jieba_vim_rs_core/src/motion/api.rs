@@ -456,7 +456,8 @@ impl<C: JiebaPlaceholder> WordMotion<C> {
 
 #[cfg(test)]
 mod tests {
-    use crate::token::{Tokenizer, jieba::KeywordCutter};
+    use crate::token::Tokenizer;
+    use crate::token::jieba::KeywordCutter;
 
     use super::WordMotion;
 
