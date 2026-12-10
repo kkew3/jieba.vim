@@ -1259,75 +1259,6 @@ mod tests {
         );
     }
 
-    mod test_parse_hanzi_and_en_whitespace {
-        use super::*;
-
-        const SENT: &str = "你好，世界 hello,  world";
-
-        fn tokenizer() -> Tokenizer<KeywordCutter> {
-            Tokenizer::new(
-                KeywordCutter::new(["你好".into(), "世界".into()]),
-                "@,48-57,_",
-            )
-        }
-
-        #[test]
-        fn default_isk_word() {
-            use TokenType::*;
-            assert_eq!(
-                parse_str_test(&tokenizer(), SENT, true),
-                build_simple_tokens(vec![
-                    ("你好", Word, true),
-                    ("，", Word, false),
-                    ("世界", Word, true),
-                    (" ", Space, false),
-                    ("hello", Word, true),
-                    (",", Word, false),
-                    ("  ", Space, false),
-                    ("world", Word, true),
-                ])
-            );
-        }
-
-        #[test]
-        #[allow(non_snake_case)]
-        fn default_isk_WORD() {
-            use TokenType::*;
-            assert_eq!(
-                parse_str_test(&tokenizer(), SENT, false),
-                build_simple_tokens(vec![
-                    ("你好，", Word, true),
-                    ("世界", Word, true),
-                    (" ", Space, false),
-                    ("hello,", Word, true),
-                    ("  ", Space, false),
-                    ("world", Word, true),
-                ])
-            );
-        }
-
-        #[test]
-        fn test_parse_str1_utf8_byte_offsets() {
-            use crate::token::TokenLike;
-
-            let tokens = tokenizer().parse_str1(SENT, true);
-            let [hello, _, world, ..] = tokens.as_slice() else {
-                unreachable!(
-                    "the fixture starts with two words and punctuation"
-                );
-            };
-
-            assert_eq!(
-                (hello.first_char(), hello.last_char(), hello.last_char1()),
-                (1, 4, 7)
-            );
-            assert_eq!(
-                (world.first_char(), world.last_char(), world.last_char1()),
-                (10, 13, 16)
-            );
-        }
-    }
-
     #[test]
     fn test_parse_empty() {
         let tokenizer =
@@ -1757,6 +1688,75 @@ mod tests {
                     ("B超，", Word, true),
                     ("foo。。。", Word, true)
                 ])
+            );
+        }
+    }
+
+    mod test_parse_hanzi_and_en_whitespace {
+        use super::*;
+
+        const SENT: &str = "你好，世界 hello,  world";
+
+        fn tokenizer() -> Tokenizer<KeywordCutter> {
+            Tokenizer::new(
+                KeywordCutter::new(["你好".into(), "世界".into()]),
+                "@,48-57,_",
+            )
+        }
+
+        #[test]
+        fn default_isk_word() {
+            use TokenType::*;
+            assert_eq!(
+                parse_str_test(&tokenizer(), SENT, true),
+                build_simple_tokens(vec![
+                    ("你好", Word, true),
+                    ("，", Word, false),
+                    ("世界", Word, true),
+                    (" ", Space, false),
+                    ("hello", Word, true),
+                    (",", Word, false),
+                    ("  ", Space, false),
+                    ("world", Word, true),
+                ])
+            );
+        }
+
+        #[test]
+        #[allow(non_snake_case)]
+        fn default_isk_WORD() {
+            use TokenType::*;
+            assert_eq!(
+                parse_str_test(&tokenizer(), SENT, false),
+                build_simple_tokens(vec![
+                    ("你好，", Word, true),
+                    ("世界", Word, true),
+                    (" ", Space, false),
+                    ("hello,", Word, true),
+                    ("  ", Space, false),
+                    ("world", Word, true),
+                ])
+            );
+        }
+
+        #[test]
+        fn test_parse_str1_utf8_byte_offsets() {
+            use crate::token::TokenLike;
+
+            let tokens = tokenizer().parse_str1(SENT, true);
+            let [hello, _, world, ..] = tokens.as_slice() else {
+                unreachable!(
+                    "the fixture starts with two words and punctuation"
+                );
+            };
+
+            assert_eq!(
+                (hello.first_char(), hello.last_char(), hello.last_char1()),
+                (1, 4, 7)
+            );
+            assert_eq!(
+                (world.first_char(), world.last_char(), world.last_char1()),
+                (10, 13, 16)
             );
         }
     }
