@@ -37,6 +37,13 @@ runs:
       with:
         python-version: ${{ steps.input-check.outputs.python_version }}
       if: ${{ steps.input-check.outputs.python_version != '' }}
+    # `unzip` is required by rhysd/action-setup-vim when downloading nvim
+    # on Windows. However, Windows runners stop supplying `unzip` as of
+    # 2026-12-10. See https://github.com/actions/runner-images/issues/15504.
+    - name: Install unzip on Windows
+      if: ${{ runner.os == 'Windows' }}
+      shell: bash
+      run: choco install unzip
     - name: Compile and install vim
       id: install-vim
       if: ${{ inputs.vim-distr == 'vim' }}
